@@ -1,0 +1,233 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="theme-color" content="#080b20">
+<title>Shards of the Crescent</title>
+<style>
+:root{--gold:#f4d78a;--cyan:#77eaff;--panel:rgba(8,13,36,.88)}
+*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#050817;color:#fff;font-family:system-ui,"Segoe UI",sans-serif;touch-action:none}
+#game{position:fixed;inset:0}canvas{display:block}
+.panel{background:var(--panel);border:1px solid rgba(244,215,138,.45);border-radius:18px;box-shadow:0 12px 40px #0008;backdrop-filter:blur(12px)}
+#titleScreen,#customScreen,#storyScreen,#endingScreen{position:fixed;inset:0;display:flex;align-items:center;justify-content:center;padding:20px;background:radial-gradient(ellipse at 50% 40%,#24325c99,#050817ee 70%);z-index:5;text-align:center}
+#titleScreen h1{font-family:Georgia,serif;letter-spacing:2px;color:var(--gold);font-size:clamp(30px,7vw,64px);text-shadow:0 0 25px #e6c87888;margin:0 0 8px}
+.subtitle{color:#c8d9ff;letter-spacing:3px;font-size:12px}
+.content{width:min(560px,96vw);padding:26px}
+button,select{font:inherit;color:white;background:linear-gradient(135deg,#293d70,#111c3e);border:1px solid #8bdff0;border-radius:12px;padding:11px 17px;margin:5px;cursor:pointer}
+button.primary{background:linear-gradient(135deg,#b98a3d,#66502d);border-color:#ffe5a0;color:#fff}
+button:active{transform:scale(.97)}
+#customScreen,#storyScreen,#endingScreen{display:none}
+#customScreen .content{max-height:92vh;overflow:auto}
+.field{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:12px 0;text-align:right}
+.field label{color:#d9e6ff;font-size:14px}
+input[type=color]{width:54px;height:38px;border:0;background:none}
+select{max-width:60%}
+#hud{position:fixed;inset:0;pointer-events:none;display:none;z-index:2}
+#topbar{position:absolute;top:10px;left:10px;right:10px;display:flex;justify-content:space-between;align-items:flex-start;gap:8px}
+.hudbox{padding:9px 13px;font-size:13px;pointer-events:auto}
+#objective{position:absolute;top:72px;right:10px;max-width:min(320px,75vw);padding:10px 14px;font-size:13px}
+#controls{position:absolute;bottom:14px;left:12px;right:12px;display:flex;justify-content:space-between;align-items:end}
+.pad{display:grid;grid-template-columns:52px 52px 52px;grid-template-rows:52px 52px;gap:5px;pointer-events:auto}
+.pad button{margin:0;padding:0;font-size:22px;background:#101d42cc}
+.pad .up{grid-column:2;grid-row:1}.pad .left{grid-column:1;grid-row:2}.pad .down{grid-column:2;grid-row:2}.pad .right{grid-column:3;grid-row:2}
+.actions{display:flex;flex-direction:column;gap:8px;pointer-events:auto}
+.actions button{min-width:82px;background:#25345dcc}
+#toast{position:absolute;bottom:140px;left:50%;transform:translateX(-50%);padding:10px 16px;max-width:85vw;text-align:center;display:none}
+#chapterToast{position:absolute;top:36%;left:50%;transform:translate(-50%,-50%);font:clamp(23px,5vw,42px) Georgia,serif;color:var(--gold);text-shadow:0 0 20px #fff;opacity:0;transition:opacity 1s;text-align:center;width:90%}
+#progress{height:6px;background:#29324e;border-radius:8px;overflow:hidden;margin-top:6px}
+#progress span{display:block;height:100%;background:linear-gradient(90deg,#79eaff,#f4d78a);width:0}
+#rotate{display:none;position:fixed;inset:0;background:#050817;z-index:10;align-items:center;justify-content:center;text-align:center;padding:30px}
+.small{font-size:12px;color:#c0cce6;line-height:1.7}
+@media(orientation:portrait){#rotate{display:flex}}
+@media(orientation:landscape){#rotate{display:none}}
+</style>
+</head>
+<body>
+<div id="game"></div>
+<div id="rotate"><div><div style="font-size:54px">📱 ↻</div><h2>أديري الهاتف للوضع الأفقي</h2><p class="small">تجربة Shards of the Crescent مصممة للشاشة الأفقية</p></div></div>
+
+<section id="titleScreen">
+ <div class="content">
+  <div style="font-size:58px;color:#f8e6a9">☾ ✦</div>
+  <h1>Shards of the Crescent</h1>
+  <div class="subtitle">A JOURNEY BETWEEN WORLDS</div>
+  <p class="small">حين تستيقظ شظايا الهلال، تنفتح خمسة عوالم تنتظر من يعيد إليها نورها.</p>
+  <button class="primary" onclick="showCustom()">ابدئي الرحلة</button>
+  <p class="small">لأفضل تجربة: افتحي اللعبة بالإنترنت لتحميل محرك العرض ثلاثي الأبعاد.</p>
+ </div>
+</section>
+
+<section id="customScreen">
+ <div class="content panel">
+  <h2 style="color:var(--gold);font-family:Georgia">اصنعي بطلتك / بطلك</h2>
+  <p class="small">اختاري مظهر الشخصية قبل دخول العوالم.</p>
+  <div class="field"><label>اسم الشخصية</label><input id="playerName" maxlength="16" value="Luna" style="width:55%;padding:9px;border-radius:9px"></div>
+  <div class="field"><label>لون الزي</label><input id="outfitColor" type="color" value="#8b73d6"></div>
+  <div class="field"><label>لون الشعر</label><input id="hairColor" type="color" value="#30223d"></div>
+  <div class="field"><label>لون الطاقة</label><input id="glowColor" type="color" value="#7beaff"></div>
+  <div class="field"><label>أسلوب الشخصية</label><select id="style"><option value="adventurer">مستكشفة / مستكشف</option><option value="royal">أميرة / أمير</option><option value="cyber">مستقبلية</option></select></div>
+  <button onclick="previewAvatar()">معاينة التغييرات</button>
+  <button class="primary" onclick="beginGame()">ادخلي العالم</button>
+ </div>
+</section>
+
+<section id="storyScreen"><div class="content panel"><h2 style="color:var(--gold)">حكاية الشظايا</h2><p>لقد تفرقت شظايا الهلال عبر خمسة عوالم. في كل عالم، يقودك اللغز إلى مفتاح البوابة. اجمعي البلورات، اكتشفي الأسرار، وأعيدي النور إلى المملكة.</p><button class="primary" onclick="closeStory()">لنبدأ</button></div></section>
+
+<section id="endingScreen"><div class="content panel">
+ <div style="font-size:42px">❄️ ☾ ✨</div><h1 style="font-family:Georgia;color:var(--gold)">The Royal Finale</h1>
+ <p>اكتملت الشظايا وعاد نور الهلال. تبدأ الآن الرقصة الملكية الفكتورية...</p>
+ <p class="small">يمكنك لمس زر الموسيقى لإعادة تشغيل اللحن الملكي.</p>
+ <button class="primary" onclick="danceAgain()">إعادة الرقصة</button>
+ <button onclick="location.reload()">العودة للبداية</button>
+ </div></section>
+
+<div id="hud">
+ <div id="topbar">
+  <div class="panel hudbox"><b id="nameHud">Luna</b><div id="chapterHud">غابة الأسرار</div></div>
+  <div class="panel hudbox">✧ البلورات: <b id="crystals">0</b><div id="progress"><span id="progressBar"></span></div></div>
+  <div><button onclick="toggleMusic()" style="pointer-events:auto">♫ الموسيقى</button><button onclick="showHelp()" style="pointer-events:auto">؟</button></div>
+ </div>
+ <div id="objective" class="panel">اجمعي البلورات وابحثي عن المفتاح.</div>
+ <div id="chapterToast"></div>
+ <div id="toast" class="panel"></div>
+ <div id="controls">
+  <div class="pad">
+   <button class="up" data-move="forward">▲</button><button class="left" data-move="left">◀</button><button class="down" data-move="back">▼</button><button class="right" data-move="right">▶</button>
+  </div>
+  <div class="actions">
+   <button id="interactBtn" onclick="interact()">تفاعل ✦</button>
+   <button onclick="jump()">قفز ⤒</button>
+  </div>
+ </div>
+</div>
+<script src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js"></script>
+<script>
+const worlds=[
+ {name:"غابة الأسرار",en:"Forest of Secrets",color:0x174b3c,sky:0x071b28,desc:"اجمعي البلورات الثلاث وافتحي بوابة الغابة.",stages:["بداية الرحلة: تعلم الحركة وجمع البلورات","الغابة المفقودة: البحث عن المفتاح","النهر السحري: تجاوز العقبات","حارس الغابة: أول مواجهة قوية"]},
+ {name:"صحراء الزمن",en:"Desert of Time",color:0x9a6937,sky:0x35203c,desc:"رتبي رموز الزمن لتظهري المفتاح.",stages:["ساعة الرمال","أعمدة الزمن","واحة السراب","حارس الساعة"]},
+ {name:"مملكة الأعماق",en:"Kingdom Beneath",color:0x126a82,sky:0x031b3b,desc:"اتبعي التيارات المضيئة للوصول إلى المفتاح.",stages:["بوابة المرجان","ممر اللآلئ","لغز التيارات","حارسة الأعماق"]},
+ {name:"جزر السماء",en:"Isles of the Sky",color:0x637fbb,sky:0x182d62,desc:"اعثري على الجزر الثلاث التي تحمل شظايا المفتاح.",stages:["الجزيرة الأولى","درج الغيوم","ممر الرياح","حارس السماء"]},
+ {name:"مملكة الجليد",en:"The Ice Kingdom",color:0x8ed8f4,sky:0x10264a,desc:"اجتازي الاختبار الأخير وافتحي قصر ملك الجليد.",stages:["المتاهة الجليدية","لغز البلورات","الجسر المتجمد","ملك الجليد: الرقصة الملكية"]}
+];
+let scene,camera,renderer,player,moon,star,avatar,crystals=[],keyObj,gate,boss,decor=[];
+let worldIndex=0,stageIndex=0,totalCrystals=0,hasKey=false,opened=false,gameStarted=false,musicOn=true,audioCtx,oscillators=[];
+let move={forward:false,back:false,left:false,right:false},yaw=0,velocityY=0,canDance=false;
+const $=id=>document.getElementById(id);
+function showCustom(){ $('titleScreen').style.display='none';$('customScreen').style.display='flex';init3D(); }
+function init3D(){
+ if(renderer)return;
+ scene=new THREE.Scene();scene.background=new THREE.Color(0x050817);scene.fog=new THREE.Fog(0x050817,18,65);
+ camera=new THREE.PerspectiveCamera(65,innerWidth/innerHeight,.1,200);
+ renderer=new THREE.WebGLRenderer({antialias:true,alpha:false});renderer.setPixelRatio(Math.min(devicePixelRatio,1.7));renderer.setSize(innerWidth,innerHeight);renderer.shadowMap.enabled=true;$('game').appendChild(renderer.domElement);
+ scene.add(new THREE.HemisphereLight(0xc9eaff,0x263047,2));
+ const light=new THREE.DirectionalLight(0xffe5b0,2.3);light.position.set(8,15,7);light.castShadow=true;scene.add(light);
+ const floor=new THREE.Mesh(new THREE.PlaneGeometry(180,180),new THREE.MeshStandardMaterial({color:0x17243c,roughness:.9}));floor.rotation.x=-Math.PI/2;floor.position.y=-.12;floor.receiveShadow=true;scene.add(floor);
+ moon=new THREE.Group();const m=new THREE.Mesh(new THREE.TorusGeometry(1.2,.17,16,80,Math.PI*1.55),new THREE.MeshStandardMaterial({color:0xf4dc9b,emissive:0x7b5c20,emissiveIntensity:1.4,metalness:.5,roughness:.3}));m.rotation.z=-.55;moon.add(m);moon.position.set(0,5,-7);scene.add(moon);
+ star=new THREE.Mesh(new THREE.OctahedronGeometry(.32),new THREE.MeshStandardMaterial({color:0xffffff,emissive:0x9beaff,emissiveIntensity:2}));scene.add(star);
+ avatar=makeAvatar();scene.add(avatar);player=avatar;
+ camera.position.set(0,3,7);camera.lookAt(0,1,0);
+ window.addEventListener('resize',resize);animate();
+}
+function makeAvatar(){
+ const g=new THREE.Group();const outfit=new THREE.MeshStandardMaterial({color:$('outfitColor').value,metalness:.25,roughness:.5});
+ const skin=new THREE.MeshStandardMaterial({color:0xd6a17e});const hair=new THREE.MeshStandardMaterial({color:$('hairColor').value});
+ const body=new THREE.Mesh(new THREE.CapsuleGeometry(.36,.65,5,10),outfit);body.position.y=1.05;body.castShadow=true;g.add(body);
+ const head=new THREE.Mesh(new THREE.SphereGeometry(.28,18,14),skin);head.position.y=1.72;head.castShadow=true;g.add(head);
+ const haircap=new THREE.Mesh(new THREE.SphereGeometry(.29,16,10,0,Math.PI*2,0,Math.PI*.55),hair);haircap.position.y=1.82;g.add(haircap);
+ for(let s of [-1,1]){let leg=new THREE.Mesh(new THREE.CapsuleGeometry(.12,.48,4,8),outfit);leg.position.set(s*.17,.38,0);g.add(leg);let arm=new THREE.Mesh(new THREE.CapsuleGeometry(.1,.48,4,8),outfit);arm.position.set(s*.43,1.08,0);arm.rotation.z=s*.18;g.add(arm);}
+ const aura=new THREE.PointLight($('glowColor').value,1.2,4);aura.position.y=1;g.add(aura);
+ g.userData={body,head,haircap,arms:g.children.filter((x,i)=>i>3)};return g;
+}
+function previewAvatar(){if(!avatar)return;scene.remove(avatar);avatar=makeAvatar();player=avatar;scene.add(avatar);toast("تم تحديث مظهر شخصيتك!");}
+function beginGame(){
+ if(!renderer)init3D();previewAvatar();$('customScreen').style.display='none';$('storyScreen').style.display='flex';
+ $('nameHud').textContent=$('playerName').value||"Traveler";$('hud').style.display='block';gameStarted=true;playTheme(0);intro();
+}
+function closeStory(){$('storyScreen').style.display='none';loadStage(0,0);}
+function intro(){
+ const start=performance.now();const duration=5200;
+ function step(t){let p=Math.min((t-start)/duration,1);moon.rotation.y=p*1.2;let a=p*Math.PI*5;star.position.set(Math.cos(a)*(2.5-p*1.4),4+Math.sin(a)*1.3,-7+Math.sin(a)*.8);star.rotation.x+=.1;star.rotation.y+=.1;moon.position.y=5+Math.sin(p*Math.PI)*.4;if(p<1)requestAnimationFrame(step);else{star.position.set(1.7,2.2,-2);toast("استقرت النجمة... انطلقت الرحلة!");}}
+ requestAnimationFrame(step);
+}
+function clearWorld(){for(const o of decor)scene.remove(o);decor=[];crystals.forEach(o=>scene.remove(o));crystals=[];if(keyObj)scene.remove(keyObj);if(gate)scene.remove(gate);if(boss)scene.remove(boss);}
+function addDecor(mesh){scene.add(mesh);decor.push(mesh);return mesh;}
+function loadStage(w,s){
+ worldIndex=w;stageIndex=s;hasKey=false;opened=false;clearWorld();
+ const data=worlds[w];scene.background=new THREE.Color(data.sky);scene.fog.color=new THREE.Color(data.sky);
+ $('chapterHud').textContent=data.name;$('objective').textContent=`المرحلة ${w*4+s+1}: ${data.stages[s]} — ${data.desc}`;
+ const floorColor=data.color;const floor=new THREE.Mesh(new THREE.PlaneGeometry(180,180),new THREE.MeshStandardMaterial({color:floorColor,roughness:.85}));floor.rotation.x=-Math.PI/2;floor.position.y=-.14;addDecor(floor);
+ // platforms and environmental silhouettes
+ for(let i=0;i<22;i++){let h=1.5+Math.random()*5;let geo=new THREE.CylinderGeometry(.35+Math.random()*.5,.7,h,7);let mat=new THREE.MeshStandardMaterial({color:new THREE.Color(floorColor).multiplyScalar(.55+Math.random()*.5),roughness:.9});let obj=new THREE.Mesh(geo,mat);obj.position.set((Math.random()-.5)*34,h/2-0.1,-Math.random()*34-3);addDecor(obj);}
+ avatar.position.set(0,0,3);avatar.rotation.y=0;yaw=0;camera.position.set(0,3,7);
+ for(let i=0;i<3;i++){let c=new THREE.Mesh(new THREE.OctahedronGeometry(.42),new THREE.MeshStandardMaterial({color:0x7ef3ff,emissive:0x1e9ab9,emissiveIntensity:1.5,metalness:.5}));c.position.set((i-1)*2.5,1,-5-Math.random()*3);c.userData.spin=true;scene.add(c);crystals.push(c);}
+ keyObj=new THREE.Mesh(new THREE.TorusKnotGeometry(.35,.1,60,8),new THREE.MeshStandardMaterial({color:0xffd978,emissive:0x9b671d,emissiveIntensity:1.3}));keyObj.position.set(0,1,-13);keyObj.visible=false;scene.add(keyObj);
+ gate=new THREE.Mesh(new THREE.TorusGeometry(1.5,.16,12,40),new THREE.MeshStandardMaterial({color:0x9cecff,emissive:0x287baf,emissiveIntensity:1.5}));gate.position.set(0,2,-19);scene.add(gate);
+ if(s===3){boss=new THREE.Mesh(new THREE.IcosahedronGeometry(1.3,1),new THREE.MeshStandardMaterial({color:w===4?0x9deeff:0x7555a8,emissive:0x2a4d77,emissiveIntensity:1}));boss.position.set(0,1.4,-10);scene.add(boss);}
+ $('chapterToast').textContent=data.name;$('chapterToast').style.opacity=1;setTimeout(()=>$('chapterToast').style.opacity=0,2300);
+ playTheme(w);updateHUD();
+}
+function updateHUD(){ $('crystals').textContent=totalCrystals;$('progressBar').style.width=((worldIndex*4+stageIndex)/20*100)+'%';}
+function toast(msg){$('toast').textContent=msg;$('toast').style.display='block';clearTimeout(toast.timer);toast.timer=setTimeout(()=>$('toast').style.display='none',2600);}
+function distance(a,b){return a.position.distanceTo(b.position);}
+function interact(){
+ if(!gameStarted)return;
+ let nearCrystal=crystals.find(c=>distance(avatar,c)<2.1);
+ if(nearCrystal){scene.remove(nearCrystal);crystals=crystals.filter(c=>c!==nearCrystal);totalCrystals++;updateHUD();toast("حصلتِ على بلورة مضيئة ✧");if(crystals.length===0){keyObj.visible=true;toast("ظهرت قطعة المفتاح! اقتربي منها.");}return;}
+ if(keyObj&&keyObj.visible&&distance(avatar,keyObj)<2.4){hasKey=true;keyObj.visible=false;toast("حصلتِ على مفتاح البوابة!");$('objective').textContent="المفتاح معك. اقتربي من البوابة وافتحيها.";return;}
+ if(gate&&distance(avatar,gate)<3){if(hasKey){advance();}else toast("البوابة مغلقة. اجمعي البلورات وحلّي اللغز لتحصلي على المفتاح.");return;}
+ if(boss&&distance(avatar,boss)<3){if(crystals.length===0){hasKey=true;keyObj.visible=false;toast("انتهى الاختبار! حصلتِ على مفتاح الحارس.");}else toast("اختبار الحارس: اجمعي البلورات الثلاث أولاً.");return;}
+ toast("استكشفي المكان، اجمعي البلورات، ثم تفاعلي مع المفتاح والبوابة.");
+}
+function advance(){
+ if(stageIndex<3){loadStage(worldIndex,stageIndex+1);return;}
+ if(worldIndex<4){loadStage(worldIndex+1,0);return;}
+ finishGame();
+}
+function finishGame(){ $('hud').style.display='none';$('endingScreen').style.display='flex';canDance=true;playRoyal();avatar.position.set(0,0,0);avatar.rotation.y=0;}
+function danceAgain(){ $('endingScreen').style.display='none';$('hud').style.display='block';playRoyal();toast("الرقصة الملكية مستمرة!");}
+function jump(){if(avatar.position.y<.08)velocityY=.18;}
+function showHelp(){toast("الحركة بالأسهم أسفل الشاشة. اجمعي 3 بلورات، خذي المفتاح، ثم اقتربي من البوابة واضغطي تفاعل.");}
+document.querySelectorAll('[data-move]').forEach(btn=>{
+ const dir=btn.dataset.move;const on= e=>{e.preventDefault();move[dir]=true;};const off=e=>{e.preventDefault();move[dir]=false;};
+ btn.addEventListener('pointerdown',on);btn.addEventListener('pointerup',off);btn.addEventListener('pointerleave',off);btn.addEventListener('pointercancel',off);
+});
+let drag=false,lastX=0;
+document.addEventListener('pointerdown',e=>{if(e.clientX>innerWidth*.35&&e.clientY<innerHeight-130){drag=true;lastX=e.clientX;}});
+document.addEventListener('pointermove',e=>{if(drag){yaw-=(e.clientX-lastX)*.006;lastX=e.clientX;}});
+document.addEventListener('pointerup',()=>drag=false);
+function animate(){
+ requestAnimationFrame(animate);if(!renderer)return;
+ const speed=.105;let forward=(move.forward?1:0)-(move.back?1:0),side=(move.right?1:0)-(move.left?1:0);
+ const dx=Math.sin(yaw)*forward+Math.cos(yaw)*side,dz=-Math.cos(yaw)*forward+Math.sin(yaw)*side;
+ if(avatar&&gameStarted){avatar.position.x+=dx*speed;avatar.position.z+=dz*speed;avatar.position.x=Math.max(-22,Math.min(22,avatar.position.x));avatar.position.z=Math.max(-24,Math.min(12,avatar.position.z));velocityY-=.009;avatar.position.y=Math.max(0,avatar.position.y+velocityY);if(avatar.position.y===0)velocityY=0;if(Math.abs(dx)+Math.abs(dz)>.01)avatar.rotation.y=Math.atan2(dx,dz);avatar.rotation.z=canDance?Math.sin(performance.now()*.006)*.12:0;}
+ crystals.forEach(c=>{c.rotation.y+=.025;c.position.y=1+Math.sin(performance.now()*.002+c.position.x)*.18;});
+ if(keyObj&&keyObj.visible)keyObj.rotation.y+=.04;
+ if(boss)boss.rotation.y+=.01;
+ const target=new THREE.Vector3(avatar.position.x-Math.sin(yaw)*6,avatar.position.y+3.3,avatar.position.z+Math.cos(yaw)*6);
+ camera.position.lerp(target,.09);camera.lookAt(avatar.position.x,avatar.position.y+1,avatar.position.z-1);
+ if(!gameStarted){star.position.y=4+Math.sin(performance.now()*.001)*.2;}
+ renderer.render(scene,camera);
+}
+function resize(){if(!camera||!renderer)return;camera.aspect=innerWidth/innerHeight;camera.updateProjectionMatrix();renderer.setSize(innerWidth,innerHeight);}
+function toggleMusic(){musicOn=!musicOn;if(!musicOn){oscillators.forEach(o=>{try{o.stop()}catch(e){}});oscillators=[];}else playTheme(worldIndex);}
+function startAudio(){if(!audioCtx)audioCtx=new (window.AudioContext||window.webkitAudioContext)();if(audioCtx.state==='suspended')audioCtx.resume();}
+function tone(freq,duration,type='sine',volume=.035,delay=0){
+ if(!musicOn)return;startAudio();let o=audioCtx.createOscillator(),g=audioCtx.createGain();o.type=type;o.frequency.value=freq;g.gain.setValueAtTime(0,audioCtx.currentTime+delay);g.gain.linearRampToValueAtTime(volume,audioCtx.currentTime+delay+.04);g.gain.exponentialRampToValueAtTime(.001,audioCtx.currentTime+delay+duration);o.connect(g);g.connect(audioCtx.destination);o.start(audioCtx.currentTime+delay);o.stop(audioCtx.currentTime+delay+duration+.05);oscillators.push(o);
+}
+function playTheme(w){
+ if(!musicOn)return;startAudio();const scales=[[392,440,523,587,659,784],[293,349,392,440,523,587],[330,392,494,523,659,784],[349,440,523,587,698,880],[262,330,392,494,587,698]];
+ const scale=scales[w%5];for(let i=0;i<12;i++){tone(scale[i%6]*(i%4===0?1:.5),.38,'triangle',.025,i*.24);if(i%3===0)tone(scale[(i+2)%6]*2,.18,'sine',.012,i*.24);}
+}
+function playRoyal(){
+ if(!musicOn)return;startAudio();
+ // Original, gentle waltz-like royal motif (3/4 pulse), synthesized in-browser.
+ const notes=[392,494,587,659,587,494,440,523,659,784,659,523,392,494,587,784,698,587];
+ notes.forEach((n,i)=>{let t=i*.34;tone(n,.48,'sine',.035,t);tone(n/2,.8,'triangle',.018,t);if(i%3===0)tone(196,.9,'triangle',.018,t);});
+}
+function danceAgain(){playRoyal();toast("لحن الرقصة الملكية يعزف من جديد.");}
+window.addEventListener('keydown',e=>{if(e.key==='ArrowUp'||e.key==='w')move.forward=true;if(e.key==='ArrowDown'||e.key==='s')move.back=true;if(e.key==='ArrowLeft'||e.key==='a')move.left=true;if(e.key==='ArrowRight'||e.key==='d')move.right=true;if(e.key===' ' )jump();if(e.key==='e'||e.key==='Enter')interact();});
+window.addEventListener('keyup',e=>{if(e.key==='ArrowUp'||e.key==='w')move.forward=false;if(e.key==='ArrowDown'||e.key==='s')move.back=false;if(e.key==='ArrowLeft'||e.key==='a')move.left=false;if(e.key==='ArrowRight'||e.key==='d')move.right=false;});
+</script>
+</body>
+</html>
